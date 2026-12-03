@@ -1,0 +1,18 @@
+# Local development & tooling
+vendor/
+node_modules/
+.phpunit.cache/
+.php-cs-fixer.cache
+.phpstan.cache/
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local environment & secrets
+.env
+.env.local
+.claude/settings.local.json
+dist/
