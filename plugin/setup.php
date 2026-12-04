@@ -13,7 +13,7 @@
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Vault\Access;
 
-define('PLUGIN_VAULT_VERSION', '0.1.0');
+define('PLUGIN_VAULT_VERSION', '0.2.0');
 define('PLUGIN_VAULT_MIN_GLPI', '11.0.0');
 define('PLUGIN_VAULT_MAX_GLPI', '12.0.99');
 

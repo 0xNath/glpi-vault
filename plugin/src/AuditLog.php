@@ -262,6 +262,34 @@ final class AuditLog
     }
 
     /**
+     * List recent zero-plaintext audit entries across all tickets (newest first).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listRecent(int $limit = 50): array
+    {
+        if ($this->db === null) {
+            $rows = array_values($this->memory);
+            usort($rows, static fn (array $a, array $b): int => ((int) $b['created_at_ts']) <=> ((int) $a['created_at_ts']));
+            return array_slice($rows, 0, $limit);
+        }
+
+        $iter = $this->db->request([
+            'FROM'  => self::TABLE,
+            'ORDER' => ['created_at DESC', 'id DESC'],
+            'LIMIT' => $limit,
+        ]);
+
+        $out = [];
+        foreach ($iter as $row) {
+            if (is_array($row)) {
+                $out[] = $this->hydrateRow($row);
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Return all stored records (primarily for testing zero-plaintext invariants).
      *
      * @return array<int, array<string, mixed>>

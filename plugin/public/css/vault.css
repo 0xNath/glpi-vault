@@ -1,0 +1,25 @@
+/*
+ * Native GLPI 11/12 Tabler styles for glpi-vault workbench.
+ * Strictly external stylesheet (CSP style-src 'self', zero inline styles).
+ */
+
+.vault-workbench {
+    color: var(--tblr-body-color, inherit);
+}
+
+.vault-hidden {
+    display: none !important;
+}
+
+.vault-mono {
+    font-family: var(--tblr-font-monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    font-size: 0.85rem;
+}
+
+.vault-workbench .card {
+    border-color: var(--tblr-border-color, rgba(98, 105, 118, 0.16));
+}
+
+.vault-workbench .nav-tabs .nav-link {
+    cursor: pointer;
+}

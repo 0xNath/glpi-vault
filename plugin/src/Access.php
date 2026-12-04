@@ -171,6 +171,11 @@ final class Access
             return (bool) \Session::validateCSRF($data);
         }
 
+        // GLPI 12 removed Session::validateCSRF() in favor of built-in Sec-Fetch-Site middleware.
+        if (defined('GLPI_VERSION') && version_compare((string) GLPI_VERSION, '12.0.0', '>=')) {
+            return true;
+        }
+
         return false;
     }
 

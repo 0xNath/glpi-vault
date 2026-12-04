@@ -40,7 +40,10 @@ final class Config
         'min_ttl'                => 60,
         'max_ttl'                => 86400,
         'max_secret_bytes'       => 65536,
+        'max_blob_bytes'         => 262144,
+        'default_rotation_days'  => 90,
         'realtime_notifications' => 1,
+        'siem_bridge_enabled'    => 1,
         'audit_retention_days'   => 90,
     ];
 
@@ -83,6 +86,8 @@ final class Config
         $merged['max_ttl'] = min(self::HARD_MAX_TTL, max($merged['min_ttl'], (int) $merged['max_ttl']));
         $merged['default_ttl'] = min($merged['max_ttl'], max($merged['min_ttl'], (int) $merged['default_ttl']));
         $merged['max_secret_bytes'] = max(256, min(1048576, (int) $merged['max_secret_bytes']));
+        $merged['max_blob_bytes'] = max(1024, min(1048576, (int) $merged['max_blob_bytes']));
+        $merged['default_rotation_days'] = max(1, min(3650, (int) $merged['default_rotation_days']));
 
         $this->values = $merged;
     }
@@ -129,9 +134,24 @@ final class Config
         return (int) $this->values['max_secret_bytes'];
     }
 
+    public function getMaxBlobBytes(): int
+    {
+        return (int) $this->values['max_blob_bytes'];
+    }
+
+    public function getDefaultRotationDays(): int
+    {
+        return (int) $this->values['default_rotation_days'];
+    }
+
     public function isRealtimeEnabled(): bool
     {
         return (int) $this->values['realtime_notifications'] === 1;
+    }
+
+    public function isSiemBridgeEnabled(): bool
+    {
+        return (int) $this->values['siem_bridge_enabled'] === 1;
     }
 
     public function clampTtl(?int $requestedTtl): int

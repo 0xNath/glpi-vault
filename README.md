@@ -27,11 +27,28 @@ destroys it on read while keeping a zero-plaintext audit trail.
   right, ticket `can(READ)`, and intended recipient authorization.
 - **Zero-plaintext audit trail**: `glpi_plugin_vault_audit` tracks `pending`, `read`, `expired`,
   and `revoked` states with sender, recipient, timestamps, and reader identity.
+- **Two-Person Break-Glass Approval (`v0.2.0`)**: Optional 2-of-2 dual-custody unlock
+  (`require_second_approver = true`) for critical infrastructure secrets (root passwords, DR keys).
+  The secret remains AEAD-sealed until a distinct authorized GLPI user approves within the TTL
+  window (`creator_id !== approver_id`), issuing a single-use burn-after-reading unlock token and
+  emitting zero-plaintext lifecycle events to `glpi-siem-bridge`.
+- **Ephemeral Encrypted File / Certificate Drop (`v0.2.0`)**: AEAD-encrypted burn-after-download
+  exchange for small binary payloads (`.pem`, `.p12`, `.ovpn`, `.kdbx`, SSH keys; configurable max
+  size, default 256 KiB) with SHA-256 integrity verification and strict filename/MIME sanitization.
+- **Secret Expiration & Rotation Policy Tracker (`v0.2.0`)**: Tracks non-sensitive lifecycle
+  metadata (`active`, `burned`, `expired`, `rotation_overdue`) linked to GLPI Tickets/Assets (zero
+  secret bytes stored) and generates rotation reminder payloads for GLPI notifications /
+  `glpi-realtime`.
+- **Native GLPI 11/12 Tabler Vault Workbench (`v0.2.0`)**: Strictly authenticated UI
+  (`front/vault.php`, `public/css/vault.css`, `public/js/vault.js`) with strict CSP compliance
+  (`script-src 'self'`, `style-src 'self'`, zero inline scripts/styles/handlers) and zero plaintext
+  in URL query parameters. Because reveal/download endpoints are strictly session-authenticated,
+  no unauthenticated GLPI 12 `Firewall` exemption is registered.
 - **Companion integrations**:
   - `GlpiPlugin\Vault\VaultLink::urlForTicket($ticketId)` for `glpi-documentaliste` to suggest
     an ephemeral exchange whenever it blocks a password in a ticket followup.
-  - Optional fail-open `glpi-realtime` live notification when the recipient reads and burns
-    a secret.
+  - Optional fail-open `glpi-realtime` live notifications for secret burns and rotation reminders.
+  - Optional fail-open `glpi-siem-bridge` audit event emission for two-person break-glass workflows.
 
 ## Architecture
 
