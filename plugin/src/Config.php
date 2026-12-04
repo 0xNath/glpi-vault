@@ -14,6 +14,9 @@ final class Config
 {
     public const CONTEXT = 'plugin:vault';
 
+    /** @var list<string> Keys encrypted at rest by GLPI via Hooks::SECURED_CONFIGS */
+    public const SECURED_KEYS = ['valkey_password'];
+
     public const BACKEND_AUTO   = 'auto';
     public const BACKEND_VALKEY = 'valkey';
     public const BACKEND_DB     = 'db';
@@ -60,6 +63,24 @@ final class Config
             $raw = \Config::getConfigurationValues(self::CONTEXT);
             if (is_array($raw)) {
                 $stored = $raw;
+                if (class_exists(\GLPIKey::class)) {
+                    $glpiKey = new \GLPIKey();
+                    if (method_exists($glpiKey, 'decrypt')) {
+                        foreach (self::SECURED_KEYS as $securedKey) {
+                            if (!isset($stored[$securedKey]) || !is_string($stored[$securedKey]) || $stored[$securedKey] === '') {
+                                continue;
+                            }
+                            try {
+                                $decrypted = @$glpiKey->decrypt($stored[$securedKey]);
+                                if (is_string($decrypted) && $decrypted !== '') {
+                                    $stored[$securedKey] = $decrypted;
+                                }
+                            } catch (\Throwable) {
+                                // Preserve stored value if not encrypted with GLPIKey (e.g. legacy/test value).
+                            }
+                        }
+                    }
+                }
             }
         } elseif ($overrides !== null) {
             $stored = $overrides;
