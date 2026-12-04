@@ -68,6 +68,9 @@ flowchart LR
 
 Captured directly from a live GLPI 12.0.2 instance:
 
+### Vault Workbench
+![GLPI Vault Workbench](docs/img/vault-workbench.png)
+
 ### Vault Configuration
 ![GLPI Vault Configuration](docs/img/vault-config.png)
 
