@@ -14,6 +14,10 @@ on a ticket, `glpi-vault` encrypts it with authenticated encryption (AEAD), stor
 ciphertext with a strict TTL, lets the intended recipient reveal it **once**, and permanently
 destroys it on read while keeping a zero-plaintext audit trail.
 
+| | |
+|---|---|
+| ![Ephemeral secret creation modal with AEAD encryption and TTL](docs/img/secret-modal.png) | ![Burn-after-reading reveal and zero-plaintext audit trail](docs/img/burn-audit.png) |
+
 ## Features
 
 - **Burn-after-reading**: Atomic single-read consumption (`GETDEL` in Valkey, or transactional
