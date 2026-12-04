@@ -73,7 +73,10 @@ function plugin_init_vault(): void
 {
     global $PLUGIN_HOOKS;
 
-    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['vault'] = true;
+    // CSRF compliance for GLPI 11 (constant removed in GLPI 12 where Sec-Fetch-Site is built-in).
+    if (defined(Hooks::class . '::CSRF_COMPLIANT')) {
+        $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['vault'] = true;
+    }
 
     // Valkey password encrypted with GLPI's key (and re-encrypted by glpi:security:changekey).
     // Registered before the try wrapper so it can never be skipped.

@@ -15,7 +15,9 @@ include '../../../inc/includes.php';
 \Session::checkRight('config', UPDATE);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['save_vault_config'])) {
-    \Session::checkCSRF($_POST);
+    if ((!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '<')) && method_exists(\Session::class, 'checkCSRF')) {
+        \Session::checkCSRF($_POST);
+    }
     VaultConfig::save($_POST);
     \Session::addMessageAfterRedirect('Vault configuration saved.', false, INFO);
     \Html::back();
@@ -27,9 +29,11 @@ $settings = (new VaultConfig())->all();
 
 $esc = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-echo '<div class="container-fluid" style="max-width: 760px;">';
+echo '<div class="container-xl py-3">';
 echo '<form method="post" action="' . $esc($_SERVER['PHP_SELF']) . '">';
-echo \Html::hidden('_glpi_csrf_token', ['value' => \Session::getNewCSRFToken()]);
+if ((!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '<')) && method_exists(\Session::class, 'getNewCSRFToken')) {
+    echo \Html::hidden('_glpi_csrf_token', ['value' => \Session::getNewCSRFToken()]);
+}
 echo '<div class="card">';
 echo '<div class="card-header"><h3 class="card-title">GLPI Vault Configuration</h3></div>';
 echo '<div class="card-body">';
