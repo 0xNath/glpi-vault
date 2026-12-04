@@ -39,3 +39,122 @@ jobs:
             echo "=== Running $t ==="
             php "$t"
           done
+
+  security-and-csp:
+    name: Security, Strict-CSP & JS Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: PHP syntax lint
+        run: |
+          set -euo pipefail
+          find plugin -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: JS syntax & DOM-XSS sink check
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+            if grep -nE '\b(innerHTML|outerHTML|document\.write)\b' "$file"; then
+              echo "::error file=$file::Unsafe DOM HTML sink detected in $file"
+              exit 1
+            fi
+          done < <(find plugin/public -type f -name '*.js' -print0)
+
+      - name: Strict-CSP, dangerous-function & GLPI 12 safety gate
+        run: |
+          php -r '
+          $fail = 0;
+
+          // 1. Strict-CSP check on plugin/front and plugin/src
+          $cspDirs = ["plugin/front", "plugin/src"];
+          foreach ($cspDirs as $dir) {
+              if (!is_dir($dir)) continue;
+              foreach (glob($dir . "/*.php") ?: [] as $file) {
+                  $src = (string) file_get_contents($file);
+                  $patterns = [
+                      "inline <script>" => "/<script(?![^>]*\\bsrc=)/i",
+                      "inline <style>"  => "/<style\\b/i",
+                      "inline style="   => "/\\bstyle\\s*=/i",
+                      "inline event handler" => "/\\bon(click|change|submit|load|error|mouseover|keyup|keydown|input|focus|blur)\\s*=/i",
+                  ];
+                  foreach ($patterns as $label => $re) {
+                      if (preg_match($re, $src)) {
+                          fwrite(STDERR, "CSP violation ($label) in $file\n");
+                          $fail++;
+                      }
+                  }
+              }
+          }
+
+          // 2. Dangerous PHP functions (AST/token-aware so comments are ignored)
+          $banned = ["unserialize", "shell_exec", "exec", "passthru", "system", "popen", "proc_open"];
+          foreach (["plugin/src", "plugin/front", "plugin/ajax"] as $dir) {
+              if (!is_dir($dir)) continue;
+              foreach (glob($dir . "/*.php") ?: [] as $file) {
+                  $tokens = token_get_all((string) file_get_contents($file));
+                  $count = count($tokens);
+                  for ($i = 0; $i < $count; $i++) {
+                      $tok = $tokens[$i];
+                      if (!is_array($tok)) continue;
+                      if ($tok[0] === T_EVAL) {
+                          fwrite(STDERR, "Dangerous eval() in $file:{$tok[2]}\n");
+                          $fail++;
+                      } elseif ($tok[0] === T_STRING && in_array(strtolower($tok[1]), $banned, true)) {
+                          $prev = null;
+                          for ($j = $i - 1; $j >= 0; $j--) {
+                              if (is_array($tokens[$j]) && in_array($tokens[$j][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) continue;
+                              $prev = $tokens[$j];
+                              break;
+                          }
+                          if (is_array($prev) && in_array($prev[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true)) {
+                              continue;
+                          }
+                          $next = null;
+                          for ($j = $i + 1; $j < $count; $j++) {
+                              if (is_array($tokens[$j]) && in_array($tokens[$j][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) continue;
+                              $next = $tokens[$j];
+                              break;
+                          }
+                          if ($next === "(") {
+                              fwrite(STDERR, "Dangerous function {$tok[1]}() in $file:{$tok[2]}\n");
+                              $fail++;
+                          }
+                      }
+                  }
+              }
+          }
+
+          // 3. Guarded Hooks::CSRF_COMPLIANT in plugin/setup.php
+          if (is_file("plugin/setup.php")) {
+              $setup = (string) file_get_contents("plugin/setup.php");
+              if (str_contains($setup, "Hooks::CSRF_COMPLIANT") && !str_contains($setup, "defined(")) {
+                  fwrite(STDERR, "Unguarded Hooks::CSRF_COMPLIANT in plugin/setup.php\n");
+                  $fail++;
+              }
+          }
+
+          // 4. No deprecated DATETIME columns in plugin/hook.php
+          if (is_file("plugin/hook.php")) {
+              $hook = (string) file_get_contents("plugin/hook.php");
+              if (preg_match("/\\bDATETIME\\b/i", $hook)) {
+                  fwrite(STDERR, "Deprecated DATETIME column in plugin/hook.php (use TIMESTAMP)\n");
+                  $fail++;
+              }
+          }
+
+          if ($fail > 0) {
+              exit(1);
+          }
+          echo "Security, Strict-CSP & GLPI 12 safety gate passed.\n";
+          '
