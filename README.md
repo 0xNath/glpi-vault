@@ -47,6 +47,13 @@ flowchart LR
     service -. "fail-open burn event" .-> realtime["glpi-realtime"]
 ```
 
+## Screenshots
+
+Captured directly from a live GLPI 12.0.2 instance:
+
+### Vault Configuration
+![GLPI Vault Configuration](docs/img/vault-config.png)
+
 ## Installation
 
 1. Copy `plugin/` into your GLPI `plugins/vault/` directory.
